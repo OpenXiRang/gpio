@@ -1,38 +1,290 @@
 ip: gpio
-contract: { aw: 8, dw: 32 }
-base: 0x10000000
-size: 0x100
-params: [numPins]
-
+contract:
+  aw: 8
+  dw: 32
+base: 268435456
+size: 256
+params:
+- numPins
 regs:
-  - name: dout
-    offset: 0x00
-    desc: output data
-    fields: [ { name: val, width: numPins, sw: rw, hw: r, reset: 0 } ]
-  - name: din
-    offset: 0x04
-    desc: input sample
-    fields: [ { name: val, width: numPins, sw: r, hw: rw, reset: 0 } ]
-  - name: dir
-    offset: 0x08
-    desc: direction, 1 drives out
-    feature: bidir
-    fields: [ { name: val, width: numPins, sw: rw, hw: r, reset: 0 } ]
-  - name: ien
-    offset: 0x0C
-    desc: interrupt enable
-    feature: irq
-    fields: [ { name: val, width: numPins, sw: rw, hw: r, reset: 0 } ]
-  - name: ista
-    offset: 0x10
-    desc: interrupt status, write one to clear
-    feature: irq
-    fields:
-      - name: val
-        width: numPins
-        sw: rw
-        onwrite: woclr
-        hw: r
-        hwset: true
-        stickybit: true
-        reset: 0
+- name: dout
+  offset: 0
+  desc: output data
+  fields:
+  - name: val
+    width: numPins
+    sw: rw
+    hw: r
+    swmod: true
+    reset: 0
+- name: din
+  offset: 4
+  desc: input sample
+  fields:
+  - name: val
+    width: numPins
+    sw: r
+    hw: rw
+    reset: 0
+- name: dir
+  offset: 8
+  desc: direction, 1 drives out
+  feature: bidir
+  fields:
+  - name: val
+    width: numPins
+    sw: rw
+    hw: r
+    reset: 0
+- name: ien
+  offset: 12
+  desc: interrupt enable
+  feature: irq
+  fields:
+  - name: val
+    width: numPins
+    sw: rw
+    hw: r
+    reset: 0
+- name: ista
+  offset: 16
+  desc: interrupt status, write one to clear
+  feature: irq
+  fields:
+  - name: val
+    width: numPins
+    sw: rw
+    onwrite: woclr
+    hw: r
+    hwset: true
+    stickybit: true
+    reset: 0
+- name: dout_set
+  offset: 20
+  desc: atomic bit set mask
+  feature: atomic
+  fields:
+  - name: val
+    width: numPins
+    sw: w
+    hw: na
+    swmod: true
+    wrdata: true
+    reset: 0
+- name: dout_clr
+  offset: 24
+  desc: atomic bit clear mask
+  feature: atomic
+  fields:
+  - name: val
+    width: numPins
+    sw: w
+    hw: na
+    swmod: true
+    wrdata: true
+    reset: 0
+- name: dout_tgl
+  offset: 28
+  desc: atomic bit toggle mask
+  feature: atomic
+  fields:
+  - name: val
+    width: numPins
+    sw: w
+    hw: na
+    swmod: true
+    wrdata: true
+    reset: 0
+- name: od
+  offset: 32
+  desc: open-drain enable per pin
+  feature: openDrain
+  fields:
+  - name: val
+    width: numPins
+    sw: rw
+    hw: r
+    reset: 0
+- name: irise
+  offset: 36
+  desc: rising-edge interrupt enable (default when both irise/ifall are 0)
+  feature: irq
+  fields:
+  - name: val
+    width: numPins
+    sw: rw
+    hw: r
+    reset: 0
+- name: ifall
+  offset: 40
+  desc: falling-edge interrupt enable
+  feature: irq
+  fields:
+  - name: val
+    width: numPins
+    sw: rw
+    hw: r
+    reset: 0
+- name: dac_en
+  offset: 44
+  desc: enable SDM DAC output on pin
+  feature: dac
+  fields:
+  - name: val
+    width: numPins
+    sw: rw
+    hw: r
+    reset: 0
+- name: dac_ch
+  offset: 48
+  desc: target pin index for dac_val update
+  feature: dac
+  fields:
+  - name: val
+    width: 5
+    sw: rw
+    hw: r
+    reset: 0
+- name: dac_val
+  offset: 52
+  desc: 8-bit SDM DAC target level for selected dac_ch
+  feature: dac
+  fields:
+  - name: val
+    width: 8
+    sw: rw
+    hw: r
+    swmod: true
+    wrdata: true
+    reset: 0
+- name: adc_en
+  offset: 56
+  desc: enable SDM ADC decimator on pin
+  feature: adc
+  fields:
+  - name: val
+    width: numPins
+    sw: rw
+    hw: r
+    reset: 0
+- name: adc_ch
+  offset: 60
+  desc: selected pin index for adc_data readout
+  feature: adc
+  fields:
+  - name: val
+    width: 5
+    sw: rw
+    hw: r
+    reset: 0
+- name: adc_data
+  offset: 64
+  desc: 8-bit SDM ADC decimated value for adc_ch
+  feature: adc
+  fields:
+  - name: val
+    width: 16
+    sw: r
+    hw: w
+    volatile: true
+- name: cap_out
+  offset: 68
+  desc: compile-time output capability mask
+  fields:
+  - name: val
+    width: numPins
+    sw: r
+    hw: w
+    volatile: true
+- name: cap_in
+  offset: 72
+  desc: compile-time input capability mask
+  fields:
+  - name: val
+    width: numPins
+    sw: r
+    hw: w
+    volatile: true
+- name: cap_analog
+  offset: 76
+  desc: compile-time ADC (15:0) and DAC (31:16) capability masks
+  fields:
+  - name: adc
+    bits: '15:0'
+    sw: r
+    hw: w
+    volatile: true
+  - name: dac
+    bits: '31:16'
+    sw: r
+    hw: w
+    volatile: true
+- name: irq_set
+  offset: 80
+  desc: software interrupt test injection (W1S pulse)
+  feature: irq
+  fields:
+  - name: val
+    width: numPins
+    sw: rw
+    hw: r
+    swmod: true
+    wrdata: true
+    reset: 0
+- name: pad_pu
+  offset: 84
+  desc: pull-up enable per pin
+  feature: padCtl
+  fields:
+  - name: val
+    width: numPins
+    sw: rw
+    hw: r
+    reset: 0
+- name: pad_pd
+  offset: 88
+  desc: pull-down enable per pin
+  feature: padCtl
+  fields:
+  - name: val
+    width: numPins
+    sw: rw
+    hw: r
+    reset: 0
+- name: pad_schmitt
+  offset: 92
+  desc: schmitt trigger enable per pin
+  feature: padCtl
+  fields:
+  - name: val
+    width: numPins
+    sw: rw
+    hw: r
+    reset: 0
+- name: arch_id
+  offset: 244
+  desc: JEP106 vendor and IP architecture ID
+  fields:
+  - name: val
+    width: 32
+    sw: r
+    hw: w
+    volatile: true
+- name: cap
+  offset: 248
+  desc: compile-time capability and numPins discovery
+  fields:
+  - name: val
+    width: 32
+    sw: r
+    hw: w
+    volatile: true
+- name: version
+  offset: 252
+  desc: IP revision
+  fields:
+  - name: val
+    width: 32
+    sw: r
+    hw: w
+    volatile: true

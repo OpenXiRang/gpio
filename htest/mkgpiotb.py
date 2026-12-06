@@ -16,20 +16,38 @@ out.mkdir(parents=True, exist_ok=True)
 cfg = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
 label = cfg.get("label", "")
 k = cfg.get("knobs", {})
-n = int(k.get("numPins", 32))
+n = int(k.get("numPins", 16))
 irq = bool(k.get("irq", True))
 bidir = bool(k.get("bidir", True))
 debounce = bool(k.get("debounce", False))
+atomic = bool(k.get("atomic", False))
+open_drain = bool(k.get("openDrain", False))
+adc = bool(k.get("adc", False))
+dac = bool(k.get("dac", False))
+out_mask = int(k.get("outMask", 0xFFFFFFFF))
+in_mask = int(k.get("inMask", 0xFFFFFFFF))
+adc_mask = int(k.get("adcMask", 0))
+dac_mask = int(k.get("dacMask", 0))
 
 mask = (1 << n) - 1
 outPat = 0xA5A5A5A5 & mask
+outWant = outPat & out_mask & mask
 dirPat = ((1 << max(n // 2, 1)) - 1) & mask
-hot = n - 1                      # 开中断的那一针
-cold = n - 2 if n >= 2 else None  # 也会动、但没开使能的那一针
-ienPat = 1 << hot
-inPat = 0xC0C0C0C0 & mask & ~(1 << hot) & (~(1 << cold) if cold is not None else mask)
-edgePat = inPat | (1 << hot) | ((1 << cold) if cold is not None else 0)
-dirWant = dirPat if bidir else mask
+in_pins = [i for i in range(n) if (in_mask >> i) & 1]
+hot = in_pins[-1] if in_pins else (n - 1)
+cold = in_pins[-2] if len(in_pins) >= 2 else None
+ienPat = (1 << hot) if in_pins else 0
+inPat = (0xC0C0C0C0 & mask & in_mask & ~(1 << hot) & (~(1 << cold) if cold is not None else mask))
+inWant = inPat & in_mask & mask
+edgePat = (inPat | (1 << hot) | ((1 << cold) if cold is not None else 0)) & in_mask & mask
+dirWant = 0
+for i in range(n):
+    if not ((out_mask >> i) & 1):
+        pass
+    elif not ((in_mask >> i) & 1) or not bidir:
+        dirWant |= (1 << i)
+    else:
+        dirWant |= (dirPat & (1 << i))
 # 寄存器数据一律 32 位字面量，引脚比较则要正好 n 位——n 位的量写成八位十六
 # 进制会被 bsc 判成宽度不符
 hexn = max(1, (n + 3) // 4)
@@ -44,7 +62,7 @@ def hn(v):
 
 
 # 中断关掉时的期望整个反过来
-if irq:
+if irq and in_pins:
     irq_setup = f"      1: wr(rIEN, 32'h{hx(ienPat)});"
     stray = ""
     if cold is not None:
@@ -205,7 +223,15 @@ typedef enum {{ Setup, Drive, Settle, CheckOut, Feed, CheckIn, Edge,
 module mkGpio{label}Tb(Empty);
   GpioIfc#(8, 32, {n}) g <- mkGpio(GpioCfg {{ irq: {"True" if irq else "False"},
                                               bidir: {"True" if bidir else "False"},
-                                              debounce: {"True" if debounce else "False"} }});
+                                              debounce: {"True" if debounce else "False"},
+                                              atomic: {"True" if atomic else "False"},
+                                              openDrain: {"True" if open_drain else "False"},
+                                              adc: {"True" if adc else "False"},
+                                              dac: {"True" if dac else "False"},
+                                              outMask: 32'h{out_mask:08X},
+                                              inMask: 32'h{in_mask:08X},
+                                              adcMask: 32'h{adc_mask:08X},
+                                              dacMask: 32'h{dac_mask:08X} }});
 
   Reg#(Phase)    ph  <- mkReg(Setup);
   Reg#(Bit#(8))  s   <- mkReg(0);
@@ -258,8 +284,8 @@ module mkGpio{label}Tb(Empty);
   // 输出与方向要真的出现在引脚上。bidir 关掉时方向恒为输出。
   rule checkOut (ph == CheckOut);
     Bool wrong = False;
-    if (outSeen != {n}'h{hn(outPat)}) begin
-      $display("FAIL pin_out is %08h, want %08h", outSeen, {n}'h{hn(outPat)});
+    if (outSeen != {n}'h{hn(outWant)}) begin
+      $display("FAIL pin_out is %08h, want %08h", outSeen, {n}'h{hn(outWant)});
       wrong = True;
     end
     if (dirSeen != {n}'h{hn(dirWant)}) begin
@@ -278,7 +304,7 @@ module mkGpio{label}Tb(Empty);
   rule checkIn (ph == CheckIn);
     let x <- g.regs.access(RegReq {{ addr: rIN, write: False,
                                      wdata: 0, wstrb: 4'hF }});
-    if (x.rdata[{n - 1}:0] == {n}'h{hn(inPat)}) ph <= Edge;
+    if (x.rdata[{n - 1}:0] == {n}'h{hn(inWant)}) ph <= {"Edge" if in_pins else "Done"};
   endrule
 
 {irq_phase}

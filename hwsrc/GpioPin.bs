@@ -1,0 +1,18 @@
+package GpioPin(
+  pinHasOut,
+  pinHasIn,
+  pinHasAdc,
+  pinHasDac
+) where
+
+pinHasOut :: Bit 32 -> Integer -> Bool
+pinHasOut m i = ((m >> i) & 1) == 1
+
+pinHasIn :: Bit 32 -> Integer -> Bool
+pinHasIn m i = ((m >> i) & 1) == 1
+
+pinHasAdc :: Bit 32 -> Integer -> Bool
+pinHasAdc m i = ((m >> i) & 1) == 1
+
+pinHasDac :: Bit 32 -> Integer -> Bool
+pinHasDac m i = ((m >> i) & 1) == 1

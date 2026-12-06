@@ -1,10 +1,15 @@
 name: gpio
-version: 0.1.0
-spec: '0.1'
+version: 0.2.0
+spec: '0.3'
+kind: ip
+lang:
+- bsv
+- bh
 identity:
   slug: gpio-tapeout-bsv
-  display_name: Configurable GPIO
-  summary: Bus-neutral GPIO with a measured area price on every feature.
+  display_name: Configurable Superclass GPIO
+  summary: Bus-neutral GPIO with per-pin direction, atomic set/clear/toggle, open-drain,
+    debounce, edge IRQ, and optional SDM ADC/DAC.
   category: peripheral
   subcategories:
   - gpio
@@ -21,10 +26,12 @@ contract:
   irq:
   - name: irq
     kind: level
+    when:
+      irq: true
 params:
   numPins:
     type: int
-    default: 32
+    default: 16
     range:
     - 1
     - 32
@@ -33,202 +40,91 @@ features:
   irq:
     type: bool
     default: true
-    area:
-      points:
-        '8': 281.12
-        '16': 571.76
-        '24': 766.08
-        '32': 1033.48
-      per: numPins
+    desc: 逐针上升/下降/双沿中断
   bidir:
     type: bool
     default: true
-    area:
-      points:
-        '8': 106.96
-        '16': 231.56
-        '24': 257.6
-        '32': 475.16
-      per: numPins
+    desc: 双向方向控制（关则仅输出）
   debounce:
     type: bool
     default: false
     depends:
     - bidir
-    area:
-      points:
-        '8': 259.0
-        '16': 510.44
-        '24': 808.08
-        '32': 904.4
-      per: numPins
-area:
-  base:
-    points:
-      '8': 211.12
-      '16': 391.72
-      '24': 621.6
-      '32': 823.48
-    per: numPins
-  margin: 0.1197
-  model: points-additive
-  error:
-    bound: 0.177
-    sign: over
-    note: parameter curves stored as measured points, features added on top, 
-      then lifted by 0.1197 so that no untested combination predicts under; the 
-      worst came in 11.47 percent under before the lift
-  measured:
-  - at:
-      numPins: 8
-      irq: false
-      bidir: false
-      debounce: false
-    um2: 211.12
-  - at:
-      numPins: 16
-      irq: false
-      bidir: false
-      debounce: false
-    um2: 391.72
-  - at:
-      numPins: 24
-      irq: false
-      bidir: false
-      debounce: false
-    um2: 621.6
-  - at:
-      numPins: 32
-      irq: false
-      bidir: false
-      debounce: false
-    um2: 823.48
-  - at:
-      numPins: 8
-      irq: false
-      bidir: true
-      debounce: false
-    um2: 318.08
-  - at:
-      numPins: 16
-      irq: false
-      bidir: true
-      debounce: false
-    um2: 623.28
-  - at:
-      numPins: 24
-      irq: false
-      bidir: true
-      debounce: false
-    um2: 879.2
-  - at:
-      numPins: 32
-      irq: false
-      bidir: true
-      debounce: false
-    um2: 1298.64
-  - at:
-      numPins: 8
-      irq: false
-      bidir: true
-      debounce: true
-    um2: 577.08
-  - at:
-      numPins: 16
-      irq: false
-      bidir: true
-      debounce: true
-    um2: 1133.72
-  - at:
-      numPins: 24
-      irq: false
-      bidir: true
-      debounce: true
-    um2: 1687.28
-  - at:
-      numPins: 32
-      irq: false
-      bidir: true
-      debounce: true
-    um2: 2203.04
-  - at:
-      numPins: 8
-      irq: true
-      bidir: false
-      debounce: false
-    um2: 492.24
-  - at:
-      numPins: 16
-      irq: true
-      bidir: false
-      debounce: false
-    um2: 963.48
-  - at:
-      numPins: 24
-      irq: true
-      bidir: false
-      debounce: false
-    um2: 1387.68
-  - at:
-      numPins: 32
-      irq: true
-      bidir: false
-      debounce: false
-    um2: 1856.96
-  - at:
-      numPins: 8
-      irq: true
-      bidir: true
-      debounce: false
-    um2: 636.16
-  - at:
-      numPins: 16
-      irq: true
-      bidir: true
-      debounce: false
-    um2: 1309.84
-  - at:
-      numPins: 24
-      irq: true
-      bidir: true
-      debounce: false
-    um2: 1727.04
-  - at:
-      numPins: 32
-      irq: true
-      bidir: true
-      debounce: false
-    um2: 2227.4
-  - at:
-      numPins: 8
-      irq: true
-      bidir: true
-      debounce: true
-    um2: 877.8
-  - at:
-      numPins: 16
-      irq: true
-      bidir: true
-      debounce: true
-    um2: 1694.56
-  - at:
-      numPins: 24
-      irq: true
-      bidir: true
-      debounce: true
-    um2: 2553.6
-  - at:
-      numPins: 32
-      irq: true
-      bidir: true
-      debounce: true
-    um2: 3327.8
-  corner:
-    tool: ecc
-    pdk: ics55
-    freq_mhz: 100
-    measured: '2026-09-10'
-    gen_digest: sha256:cb2baad06bd8b027
+    desc: 三级采样去抖
+  atomic:
+    type: bool
+    default: false
+    desc: 原子置位/清零/翻转寄存器
+  openDrain:
+    type: bool
+    default: false
+    depends:
+    - bidir
+    desc: 开漏输出使能
+  adc:
+    type: bool
+    default: false
+    desc: 可选数字 Sigma-Delta ADC 抽取器
+  dac:
+    type: bool
+    default: false
+    desc: 可选数字 Sigma-Delta DAC 调制器
+  outMask:
+    type: int
+    default: 4294967295
+    range:
+    - 0
+    - 4294967295
+    desc: 允许输出的引脚位掩码
+  inMask:
+    type: int
+    default: 4294967295
+    range:
+    - 0
+    - 4294967295
+    desc: 允许输入的引脚位掩码
+  adcMask:
+    type: int
+    default: 0
+    range:
+    - 0
+    - 4294967295
+    desc: 启用 SDM ADC 的引脚位掩码
+  dacMask:
+    type: int
+    default: 0
+    range:
+    - 0
+    - 4294967295
+    desc: 启用 SDM DAC 的引脚位掩码
+  padCtl:
+    type: bool
+    default: false
+    desc: 焊盘上下拉与施密特控制
+test:
+  noarea:
+  - atomic
+  - openDrain
+  - adc
+  - dac
+  - outMask
+  - inMask
+  - adcMask
+  - dacMask
+  - padCtl
+  extra:
+  - numPins: 9
+    irq: true
+    bidir: true
+    debounce: false
+    atomic: true
+    openDrain: true
+    adc: true
+    dac: true
+    outMask: 243
+    inMask: 508
+    adcMask: 448
+    dacMask: 192
 emit:
 - kind: bsv
   package: GpioGen
@@ -241,8 +137,18 @@ emit:
     type: GpioPins
     targs:
     - numPins
+  - name: padCtl
+    type: PadCtl
+    targs:
+    - numPins
+    when:
+      padCtl: true
 - kind: verilog-flat
   bus: apb4
 deps:
   hwcore: ^0.1
   amba: ^0.1
+dt:
+  node: gpio
+  compatible:
+  - tape-out,gpio
