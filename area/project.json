@@ -5,8 +5,8 @@
   "design_name": "gpio",
   "description": "",
   "root_path": "/tmp/syn",
-  "created_at": "2026-12-06T08:31:08.349202+00:00",
-  "updated_at": "2026-12-06T08:31:08.349202+00:00",
+  "created_at": "2026-12-07T03:21:50.657539+00:00",
+  "updated_at": "2026-12-07T03:21:50.657539+00:00",
   "base_design": {
     "pdk": "ics55",
     "pdk_root": "/home/runner/.local/share/ecc/pdks/icsprout55/v1.10.102",
@@ -44,8 +44,8 @@
       "start_step": "Synth",
       "end_step": "Synth",
       "status": "success",
-      "created_at": "2026-12-06T08:31:08.349202+00:00",
-      "updated_at": "2026-12-06T08:31:28.728972+00:00",
+      "created_at": "2026-12-07T03:21:50.657539+00:00",
+      "updated_at": "2026-12-07T03:22:11.224428+00:00",
       "parameter_patch": {},
       "metrics_summary": {},
       "step_metrics": {}
