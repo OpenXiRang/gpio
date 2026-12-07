@@ -107,14 +107,21 @@ module mkGpio#(GpioCfg cfg)(GpioIfc#(aw, dw, n))
     endrule
   end
 
+  Reg#(Bit#(n)) swInjR = roReg(0);
+  if (cfg.irq) begin
+    swInjR <- mkReg(0);
+    rule swIrqLatch;
+      swInjR <= r.irq_set_wr ? r.irq_set_wr_val : 0;
+    endrule
+  end
+
   rule edgeDetect (cfg.irq);
     prev <= r.din;
     Bit#(n) rise = (r.din ^ prev) & r.din;
     Bit#(n) fall = (r.din ^ prev) & prev;
     Bit#(n) useRise = r.irise | (~r.irise & ~r.ifall);
     Bit#(n) trig = (rise & useRise) | (fall & r.ifall);
-    Bit#(n) swInj = r.irq_set_wr ? r.irq_set_wr_val : 0;
-    r.ista_set((trig & r.ien & inCap) | swInj);
+    r.ista_set((trig & r.ien & inCap) | swInjR);
   endrule
 
   Vector#(n, Reg#(Bit#(8))) dacVal = replicate(roReg(0));
